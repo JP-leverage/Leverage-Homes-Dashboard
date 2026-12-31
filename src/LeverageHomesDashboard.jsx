@@ -2964,8 +2964,10 @@ function postApptContact(store, range) {
     const first = calls.length ? Math.min(...calls.map((c) => c.t - t)) / 3600000 : null;
     add(am, tot.am, a, calls.length > 0, calls.length, first); });
   // David (Dec 30): % of leads created in the period that an Acquisition Manager talked to (1+ min, on the lead or its converted opp)
-  // after the lead was created. AMs = everyone who is an opp's Acquisition Manager on an appointment in these reports, minus the VPs (not Tier 1 / ISA).
-  const vpSet = new Set(appts.map((r) => key(r.vp)).filter(Boolean)), amSet = new Set(); appts.forEach((r) => { const k = key(r.am); if (k && !vpSet.has(k)) amSet.add(k); });
+  // after the lead was created. AMs = everyone who is an opp's Acquisition Manager on an appointment in these reports, minus the VPs (people assigned appointments more often than they are the opp's AM). Not Tier 1 / ISA.
+  const asVp = new Map(), asAm = new Map(), bump = (m, k) => k && m.set(k, (m.get(k) || 0) + 1);
+  appts.forEach((r) => { bump(asVp, key(r.vp)); bump(asAm, key(r.am)); });
+  const amSet = new Set([...asAm.keys()].filter((k) => (asAm.get(k) || 0) >= (asVp.get(k) || 0))); // VP = assigned appointments more often than being the opp's AM
   const t1c = new Map(); (store.tier1_leads || []).forEach((r) => { const id = sfId15(r.id); if (id) t1c.set(id, t1Ts(r.created)); });
   const created = { n: 0, hit: 0, gaps: [], by: new Map() }, seenL = new Set();
   (store.leads || []).forEach((r) => { const l = sfId15(r.leadId); if (!l || seenL.has(l)) return; const d = parseDate(r.date);
